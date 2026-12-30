@@ -69,6 +69,19 @@ data class Plan(
     }
 
     companion object {
+        /**
+         * Terv beolvasása szövegből (pl. a Claude-beszélgetésből kimásolt JSON):
+         * a körülötte lévő szöveget és ``` jelölést figyelmen kívül hagyja.
+         */
+        fun fromText(text: String): Plan {
+            val first = text.indexOf('{')
+            val last = text.lastIndexOf('}')
+            require(first >= 0 && last > first) { "A vágólapon nincs sütési terv." }
+            val plan = from(JSONObject(text.substring(first, last + 1)))
+            require(plan.fazisok.isNotEmpty()) { "A szövegben nincs egyetlen sütési fázis sem." }
+            return plan
+        }
+
         fun from(o: JSONObject): Plan {
             val prep = mutableListOf<String>()
             o.optJSONArray("elokeszites")?.let { arr ->

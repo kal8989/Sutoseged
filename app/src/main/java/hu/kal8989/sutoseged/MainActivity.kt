@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
@@ -258,6 +259,28 @@ fun PlannerScreen(store: Store, st: PlannerState) {
                 .fillMaxWidth()
                 .height(56.dp)
         ) { Text("＋  Új terv", fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+
+        // A Claude-beszélgetésben készült terv átvétele: ott kimásolod, itt beilleszted.
+        val clipboard = LocalClipboardManager.current
+        var pasteMsg by remember { mutableStateOf<String?>(null) }
+        OutlinedButton(
+            onClick = {
+                pasteMsg = try {
+                    val p = Plan.fromText(clipboard.getText()?.text ?: "")
+                    st.plan = p
+                    st.error = null
+                    st.savedNote = null
+                    store.saveLastPlan(p)
+                    "Beillesztve: ${p.cim} – lejjebb találod a fázisokat."
+                } catch (e: Exception) {
+                    "Nem sikerült: a vágólapon nincs érvényes sütési terv. " +
+                        "A beszélgetésben a terv kódblokkját másold ki."
+                }
+            },
+            enabled = !st.loading,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Terv beillesztése a vágólapról") }
+        pasteMsg?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary) }
 
         Text("Mit sütünk?", fontWeight = FontWeight.Bold, fontSize = 20.sp)
 
